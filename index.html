@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Last Candy Wins: Take-Away Game (k=2 or k=3)</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background: linear-gradient(145deg, #1e2a3a 0%, #0f1724 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .game-container {
+            max-width: 1450px;
+            width: 100%;
+            background: #fff7ef;
+            border-radius: 64px;
+            box-shadow: 0 25px 45px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .game-header {
+            background: linear-gradient(135deg, #f7b42c, #fc575e);
+            padding: 22px 28px;
+            text-align: center;
+            color: white;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .game-header h1 {
+            margin: 0;
+            font-size: 2rem;
+            letter-spacing: 1px;
+        }
+
+        .rules-box {
+            background: rgba(0,0,0,0.2);
+            border-radius: 40px;
+            padding: 12px 20px;
+            margin-top: 12px;
+            font-size: 0.9rem;
+            text-align: left;
+            backdrop-filter: blur(2px);
+        }
+
+        .rules-box p {
+            margin: 5px 0;
+        }
+
+        .rules-box ul {
+            margin: 5px 0;
+            padding-left: 20px;
+        }
+
+        /* How to play section - helps users start playing */
+        .how-to-play {
+            background: #2c5a2e;
+            margin: 16px 28px 0 28px;
+            border-radius: 40px;
+            padding: 12px 20px;
+            color: white;
+            text-align: center;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        .how-to-play span {
+            background: #ffd966;
+            color: #2c3e4e;
+            padding: 4px 12px;
+            border-radius: 30px;
+            margin: 0 4px;
+            display: inline-block;
+        }
+
+        .split-layout {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+            padding: 28px 28px 20px 28px;
+        }
+
+        /* left panel (game) */
+        .board-panel {
+            flex: 2;
+            min-width: 280px;
+        }
+
+        .candy-arena {
+            background: #ffefdb;
+            border-radius: 48px;
+            padding: 20px 16px;
+            margin-bottom: 20px;
+            box-shadow: inset 0 1px 6px rgba(98,52,16,0.1), 0 8px 16px rgba(0,0,0,0.05);
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            background: #e2c7a1;
+            padding: 10px 20px;
+            border-radius: 60px;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .remaining-badge {
+            background: #4a2c14;
+            color: #ffeaac;
+            padding: 4px 18px;
+            border-radius: 40px;
+            font-size: 1.3rem;
+        }
+
+        .candies-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            max-height: 280px;
+            overflow-y: auto;
+            padding: 14px 8px;
+            background: #faeedf;
+            border-radius: 48px;
+            min-height: 150px;
+        }
+
+        .candy {
+            background: radial-gradient(circle at 35% 35%, #ffcd94, #e09d32);
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: #3b240c;
+            box-shadow: 0 6px 0 #9b5a1a;
+            transition: 0.08s;
+            font-family: monospace;
+        }
+
+        .controls {
+            background: #f7e9db;
+            border-radius: 48px;
+            padding: 18px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            justify-content: center;
+            margin-top: 8px;
+        }
+
+        .take-btn {
+            background: #2c3e4e;
+            border: none;
+            font-size: 1.6rem;
+            font-weight: bold;
+            width: 85px;
+            padding: 10px 0;
+            border-radius: 60px;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #121f2c;
+            transition: 0.05s linear;
+        }
+
+        .take-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #121f2c;
+        }
+
+        .take-btn:disabled {
+            opacity: 0.5;
+            transform: none;
+            cursor: not-allowed;
+            background: #6e8b9b;
+        }
+
+        .reset-btn {
+            background: #d98c2b;
+            border: none;
+            font-size: 1.2rem;
+            padding: 10px 24px;
+            border-radius: 40px;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #8b4c17;
+        }
+
+        .reset-btn:active {
+            transform: translateY(2px);
+        }
+
+        /* Radio group for k choice */
+        .k-choice-panel {
+            background: #e0cfba;
+            border-radius: 40px;
+            padding: 12px 20px;
+            margin-top: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 28px;
+            flex-wrap: wrap;
+        }
+
+        .k-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #fff2e2;
+            padding: 6px 20px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: 0.1s;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .k-option input {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: #d98c2b;
+        }
+
+        .status-area {
+            background: #2f3e44;
+            border-radius: 34px;
+            padding: 12px 18px;
+            margin-top: 16px;
+            color: #fbe9c3;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        /* EXPLANATION BUTTON & HIDDEN THEORY SECTION */
+        .explanation-section {
+            margin-top: 16px;
+            text-align: center;
+        }
+        .explanation-btn {
+            background: #2c3e4e;
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 40px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 3px 0 #121f2c;
+        }
+        .explanation-btn:active {
+            transform: translateY(2px);
+        }
+        .theory-box {
+            display: none;
+            background: #f9e2bb;
+            border-radius: 32px;
+            padding: 20px;
+            margin-top: 16px;
+            text-align: left;
+            border-left: 6px solid #fc575e;
+            animation: fadeSlide 0.3s ease;
+        }
+        .theory-box.show {
+            display: block;
+        }
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .theory-box h3 {
+            margin-top: 0;
+            color: #2c3e4e;
+        }
+        .theory-box strong {
+            color: #d98c2b;
+        }
+        .winning-formula {
+            background: #fff0df;
+            padding: 12px 16px;
+            border-radius: 24px;
+            margin: 12px 0;
+        }
+
+        /* RIGHT PANEL: HISTORY TABLE */
+        .history-panel {
+            flex: 1.5;
+            min-width: 380px;
+            background: #f9efe2;
+            border-radius: 48px;
+            padding: 20px 18px;
+            box-shadow: 0 12px 20px rgba(0,0,0,0.1);
+        }
+
+        .history-panel h3 {
+            margin: 0 0 12px 0;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 3px solid #e2aa6e;
+            padding-bottom: 8px;
+        }
+
+        .table-wrapper {
+            max-height: 500px;
+            overflow-y: auto;
+            border-radius: 32px;
+            background: #fffaf2;
+        }
+
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        .history-table th {
+            background: #be7c3e;
+            color: white;
+            padding: 12px 10px;
+            position: sticky;
+            top: 0;
+            text-align: center;
+            font-size: 1rem;
+        }
+
+        .history-table td {
+            border-bottom: 1px solid #e2cfb5;
+            padding: 12px 8px;
+            vertical-align: top;
+            background-color: #fffcf5;
+        }
+
+        .winner-row {
+            background: #ffecb3 !important;
+            border-top: 2px solid #e2aa6e;
+            font-weight: bold;
+        }
+
+        .winner-badge {
+            background: #d98c2b;
+            color: white;
+            border-radius: 30px;
+            padding: 4px 12px;
+            display: inline-block;
+            font-size: 0.8rem;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .candy-numbers-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            justify-content: center;
+        }
+
+        .candy-chip {
+            background: #ffcd7e;
+            border-radius: 40px;
+            padding: 3px 12px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            color: #4a2c0e;
+            font-family: monospace;
+            display: inline-block;
+            box-shadow: inset 0 1px 0 #fff2cf, 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .empty-move {
+            color: #b97f48;
+            font-style: italic;
+            font-size: 0.8rem;
+        }
+
+        .table-footer-note {
+            font-size: 0.7rem;
+            margin-top: 12px;
+            text-align: center;
+        }
+
+        footer {
+            font-size: 0.7rem;
+            text-align: center;
+            padding: 14px;
+            background: #e6d7c2;
+            color: #4e3a28;
+        }
+
+        @media (max-width: 800px) {
+            .candy { width: 46px; height: 46px; font-size: 1rem; }
+            .take-btn { width: 70px; font-size: 1.3rem; }
+            .history-panel { min-width: 300px; }
+            .k-option { padding: 4px 14px; font-size: 1rem; }
+            .how-to-play { font-size: 0.8rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <div class="game-header">
+        <h1>🍬 LAST CANDY WINS: THE TAKE-AWAY DUEL 🍬</h1>
+        <div class="rules-box">
+            <p><strong>📜 RULES OF PLAY</strong></p>
+            <ul>
+                <li>🎲 There are <strong>n candies</strong> numbered <strong>1, 2, 3, ..., n</strong>.</li>
+                <li>👥 Two players: <strong>A (always first)</strong> and <strong>B</strong> take turns.</li>
+                <li>⚡ On your turn, you must take <strong>between 1 and k candies</strong> (choose k = 2 or 3).</li>
+                <li>🥇 <strong>CRITICAL RULE:</strong> Candies with <strong>smaller serial numbers must be taken first</strong> (always remove the lowest-numbered candies available).</li>
+                <li>🏆 The player who takes the <strong>last candy (number n)</strong> is the <strong>WINNER</strong>.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- HOW TO PLAY SECTION - helps users start playing -->
+    <div class="how-to-play">
+        🎮 <strong>HOW TO START PLAYING:</strong> 🎮<br>
+        • Player <span>A</span> always goes first — just click one of the buttons below (<span>+1</span>, <span>+2</span>, or <span>+3</span>) to take that many candies.<br>
+        • Then it's Player <span>B</span>'s turn — B clicks a button next.<br>
+        • Keep taking turns until someone takes the <span>highest-numbered candy</span> — that player wins!<br>
+        • Use <span>New Game</span> to start over with a different number of candies.<br>
+        • Switch between <span>k = 2</span> or <span>k = 3</span> using the radio buttons above.
+    </div>
+
+    <div class="split-layout">
+        <!-- LEFT: GAME FIELD -->
+        <div class="board-panel">
+            <div class="candy-arena">
+                <div class="stats">
+                    <span>🍭 Total candies: <strong id="totalN">0</strong></span>
+                    <span class="remaining-badge">🍬 Remaining: <span id="remainingCount">0</span></span>
+                </div>
+                <div id="candiesGrid" class="candies-grid"></div>
+            </div>
+
+            <div class="controls">
+                <button id="take1Btn" class="take-btn">+1</button>
+                <button id="take2Btn" class="take-btn">+2</button>
+                <button id="take3Btn" class="take-btn">+3</button>
+                <button id="resetGameBtn" class="reset-btn">🔄 New Game</button>
+            </div>
+
+            <!-- RADIO BUTTONS for k = 2 or 3 -->
+            <div class="k-choice-panel">
+                <span style="font-weight: bold;">⚙️ Max candies per turn (k):</span>
+                <label class="k-option" id="k2Label">
+                    <input type="radio" name="kValue" value="2" checked> <span>k = 2</span>
+                </label>
+                <label class="k-option" id="k3Label">
+                    <input type="radio" name="kValue" value="3"> <span>k = 3</span>
+                </label>
+            </div>
+
+            <div class="status-area" id="gameStatusMsg">
+                🎲 Game ready · A's turn
+            </div>
+            
+            <!-- "Show me why?" button - hides the full Game Theory explanation -->
+            <div class="explanation-section">
+                <button id="showTheoryBtn" class="explanation-btn">📖 Show me why? (Full game theory explanation)</button>
+                <div id="theoryBox" class="theory-box">
+                    <h3>🧠 Why does a player always win? The modulo (k+1) secret</h3>
+                    <p>This take-away game follows a <strong>perfect mathematical strategy</strong>:</p>
+                    <div class="winning-formula">
+                        <strong>🎯 Key insight:</strong> The winning player always aims to leave a <strong>multiple of (k+1)</strong> candies for the opponent.<br>
+                        <strong>Why?</strong> Because if you leave M candies where M is a multiple of (k+1), no matter how many (1 to k) the opponent takes, you can always take the complementary amount to bring it back to the next multiple of (k+1). Eventually, you take the last candy!<br>
+                        <strong>Note:</strong> The "take smallest first" rule does NOT change the winning strategy — it only determines which specific candy numbers are removed.
+                    </div>
+                    <p><strong>🔢 For our game:</strong></p>
+                    <ul>
+                        <li>If <strong>k = 2</strong>, the magic number is <strong>3</strong> → winning positions: 3, 6, 9, 12, 15...</li>
+                        <li>If <strong>k = 3</strong>, the magic number is <strong>4</strong> → winning positions: 4, 8, 12, 16, 20...</li>
+                    </ul>
+                    <p><strong>👑 Who always wins with perfect play?</strong></p>
+                    <ul>
+                        <li>If <strong>n % (k+1) ≠ 0</strong> → <strong>Player A</strong> (first player) has a forced win.</li>
+                        <li>If <strong>n % (k+1) = 0</strong> → <strong>Player B</strong> (second player) has a forced win.</li>
+                    </ul>
+                    <div class="winning-formula" style="background:#f5e2c9;">
+                        <strong>💡 Example:</strong><br>
+                        • n = 10, k = 2 → 10 ÷ 3 = remainder 1 → A wins by taking 1 candy first.<br>
+                        • n = 12, k = 3 → 12 ÷ 4 = remainder 0 → B wins (A is in a losing position).<br>
+                        • With the "smallest first" rule, candy #n will always be the last one standing.
+                    </div>
+                    <p style="margin-bottom: 0;">✅ <strong>How to use:</strong> On your turn, if remaining candies is a multiple of (k+1), you're in a losing spot. Otherwise, take <code>remaining % (k+1)</code> candies to force opponent into a losing multiple.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT: HISTORY TABLE WITH CANDY NUMBERS + WINNER DISPLAY -->
+        <div class="history-panel">
+            <h3>📋 Move History <span style="font-size:0.8rem;">(exact candy numbers taken)</span></h3>
+            <div class="table-wrapper">
+                <table class="history-table" id="pickTable">
+                    <thead>
+                        <tr><th>🍎 Player A – candies taken</th><th>🍊 Player B – candies taken</th><th>🏆 Winner</th></tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <tr><td colspan="3" style="text-align:center; padding:32px;">✨ No moves yet ✨</td><tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="table-footer-note">
+                🔍 Each cell shows the candy numbers removed in that turn (always the smallest available).<br>
+                📌 One row = one complete round (A then B). Winner appears on final row.
+            </div>
+        </div>
+    </div>
+    <footer>💡 <strong>New rule:</strong> Candies with smaller serial numbers must be taken first. Click "Show me why?" to see the mathematical winning strategy.</footer>
+</div>
+
+<script>
+    // ---------- GAME STATE ----------
+    let totalCandies = 0;
+    let currentRemaining = 0;
+    let currentPlayer = "A";
+    let gameActive = true;
+    let winnerDeclared = false;
+    let gameWinner = null;
+    let k = 2;
+
+    // Active candies (numbers that remain). ALWAYS SORTED ASCENDING.
+    // NEW RULE: Smaller serial numbers must be taken first → we always remove from the BEGINNING of this array.
+    let activeCandies = [];
+
+    // HISTORY: each entry: { player: 'A' or 'B', amount: number, candyNumbers: [num1, num2, ...] }
+    let moveHistory = [];
+
+    // DOM elements
+    const totalNSpan = document.getElementById("totalN");
+    const remainingSpan = document.getElementById("remainingCount");
+    const candiesGridDiv = document.getElementById("candiesGrid");
+    const take1Btn = document.getElementById("take1Btn");
+    const take2Btn = document.getElementById("take2Btn");
+    const take3Btn = document.getElementById("take3Btn");
+    const resetBtn = document.getElementById("resetGameBtn");
+    const gameStatusSpan = document.getElementById("gameStatusMsg");
+    const tableBody = document.getElementById("tableBody");
+    const radio2 = document.querySelector("input[value='2']");
+    const radio3 = document.querySelector("input[value='3']");
+    
+    // Theory toggle button and box
+    const showTheoryBtn = document.getElementById("showTheoryBtn");
+    const theoryBox = document.getElementById("theoryBox");
+
+    // Toggle theory explanation visibility
+    showTheoryBtn.addEventListener("click", () => {
+        if (theoryBox.classList.contains("show")) {
+            theoryBox.classList.remove("show");
+            showTheoryBtn.textContent = "📖 Show me why? (Full game theory explanation)";
+        } else {
+            theoryBox.classList.add("show");
+            showTheoryBtn.textContent = "📖 Hide explanation";
+        }
+    });
+
+    // Helper: rebuild activeCandies with ALL numbers, then sort ascending.
+    // With the new rule, we keep all numbers and remove from the front (smallest first).
+    function rebuildActiveCandies() {
+        if (totalCandies === 0) {
+            activeCandies = [];
+            return;
+        }
+        // Generate all candy numbers from 1 to totalCandies, ascending
+        activeCandies = Array.from({ length: totalCandies }, (_, i) => i + 1);
+        // They are already ascending. We will always remove from the start.
+    }
+
+    // render candy visuals (shows activeCandies in ascending order)
+    function renderCandies() {
+        if (!candiesGridDiv) return;
+        if (!activeCandies.length) {
+            candiesGridDiv.innerHTML = '<div style="padding:24px; text-align:center;">🍬 No candies left 🍬</div>';
+            return;
+        }
+        candiesGridDiv.innerHTML = "";
+        for (let num of activeCandies) {
+            const candyDiv = document.createElement("div");
+            candyDiv.className = "candy";
+            candyDiv.innerText = num;
+            candiesGridDiv.appendChild(candyDiv);
+        }
+    }
+
+    function refreshHistoryTable() {
+        if (!tableBody) return;
+        const aMoves = moveHistory.filter(m => m.player === "A");
+        const bMoves = moveHistory.filter(m => m.player === "B");
+        const maxRows = Math.max(aMoves.length, bMoves.length);
+        
+        if (maxRows === 0) {
+            tableBody.innerHTML = '<tr><td colspan="3" style="text-align:center; padding:32px;">✨ No moves yet ✨</td></tr>';
+            return;
+        }
+        
+        let html = "";
+        for (let i = 0; i < maxRows; i++) {
+            const aMove = i < aMoves.length ? aMoves[i] : null;
+            const bMove = i < bMoves.length ? bMoves[i] : null;
+            
+            let aCellContent = "";
+            if (aMove) {
+                const numbers = aMove.candyNumbers;
+                aCellContent = `<div class="candy-numbers-list">${numbers.map(n => `<span class="candy-chip">🍬${n}</span>`).join('')}</div>
+                                <span style="font-size:0.7rem; display:block; margin-top:6px;">🎲 took ${aMove.amount} candy${aMove.amount !== 1 ? 's' : ''}</span>`;
+            } else {
+                aCellContent = `<span class="empty-move">—</span>`;
+            }
+            
+            let bCellContent = "";
+            if (bMove) {
+                const numbers = bMove.candyNumbers;
+                bCellContent = `<div class="candy-numbers-list">${numbers.map(n => `<span class="candy-chip">🍬${n}</span>`).join('')}</div>
+                                <span style="font-size:0.7rem; display:block; margin-top:6px;">🤖 took ${bMove.amount} candy${bMove.amount !== 1 ? 's' : ''}</span>`;
+            } else {
+                bCellContent = `<span class="empty-move">—</span>`;
+            }
+            
+            let winnerCell = "";
+            const isLastRow = (i === maxRows - 1);
+            if (isLastRow && gameWinner) {
+                const winnerText = gameWinner === 'A' ? '🍎 PLAYER A WON! 🏆' : '🍊 PLAYER B WON! 🏆';
+                winnerCell = `<div class="winner-badge">${winnerText}</div>`;
+            } else {
+                winnerCell = `<span style="opacity:0.5;">—</span>`;
+            }
+            
+            html += `<tr ${(isLastRow && gameWinner) ? 'class="winner-row"' : ''}>
+                        <td style="background:#fff2e6;">${aCellContent}</td>
+                        <td style="background:#eef3fa;">${bCellContent}</td>
+                        <td style="text-align:center; vertical-align:middle;">${winnerCell}</td>
+                      </tr>`;
+        }
+        tableBody.innerHTML = html;
+    }
+    
+    function addMoveToHistory(player, amount, candyNumbersArray) {
+        moveHistory.push({ player, amount, candyNumbers: [...candyNumbersArray] });
+        refreshHistoryTable();
+    }
+    
+    function clearHistory() {
+        moveHistory = [];
+        gameWinner = null;
+        refreshHistoryTable();
+    }
+
+    function updateUI() {
+        totalNSpan.innerText = totalCandies;
+        remainingSpan.innerText = currentRemaining;
+        renderCandies();
+        
+        const maxAllowed = Math.min(k, currentRemaining);
+        take1Btn.disabled = (!gameActive) || winnerDeclared || (maxAllowed < 1);
+        take2Btn.disabled = (!gameActive) || winnerDeclared || (maxAllowed < 2);
+        take3Btn.disabled = (!gameActive) || winnerDeclared || (maxAllowed < 3);
+        
+        if (winnerDeclared) {
+            // status already set in setWinner
+        } else if (!gameActive) {
+            gameStatusSpan.innerText = "🏁 Game over. Press New Game 🏁";
+        } else {
+            gameStatusSpan.innerText = `🍬 ${currentPlayer}'s turn · ${currentRemaining} candies left · k = ${k}`;
+        }
+    }
+    
+    function setWinner(winner, lastCandyNumber) {
+        gameActive = false;
+        winnerDeclared = true;
+        gameWinner = winner;
+        gameStatusSpan.innerHTML = `🏆 WINNER: Player ${winner} 🏆 (took last candy #${lastCandyNumber}) 🎉`;
+        refreshHistoryTable();
+        updateUI();
+    }
+    
+    // Core move: remove 'amount' SMALLEST candies (from the beginning of activeCandies array)
+    // This enforces the rule: "Candies with smaller serial number must be taken first"
+    function makeMove(amount) {
+        if (!gameActive || winnerDeclared) return false;
+        if (amount < 1 || amount > k || amount > currentRemaining) return false;
+        if (activeCandies.length < amount) return false;
+        
+        // Take the first 'amount' candies (smallest numbers)
+        const taken = activeCandies.slice(0, amount);
+        const candyIds = [...taken];
+        activeCandies = activeCandies.slice(amount);
+        currentRemaining -= amount;
+        
+        addMoveToHistory(currentPlayer, amount, candyIds);
+        
+        // Check victory: if the last candy (totalCandies/number n) was taken
+        const tookLast = candyIds.includes(totalCandies);
+        if (tookLast) {
+            setWinner(currentPlayer, totalCandies);
+            updateUI();
+            return true;
+        }
+        
+        // Switch player
+        currentPlayer = (currentPlayer === "A") ? "B" : "A";
+        
+        // Fallback safety
+        if (currentRemaining === 0 && !winnerDeclared) {
+            const lastPlayer = (currentPlayer === "A") ? "B" : "A";
+            setWinner(lastPlayer, totalCandies);
+        }
+        
+        updateUI();
+        return true;
+    }
+    
+    function getRandomN() {
+        return Math.floor(Math.random() * (26 - 8 + 1) + 8);
+    }
+    
+    function resetGame() {
+        totalCandies = getRandomN();
+        currentRemaining = totalCandies;
+        currentPlayer = "A";
+        gameActive = true;
+        winnerDeclared = false;
+        gameWinner = null;
+        // Build activeCandies: all numbers 1..totalCandies in ascending order
+        activeCandies = Array.from({ length: totalCandies }, (_, i) => i + 1);
+        clearHistory();
+        updateUI();
+        gameStatusSpan.innerHTML = `🔄 New game! n = ${totalCandies}, k = ${k}. Player A starts. (Smallest candies taken first)`;
+        setTimeout(() => {
+            if (gameActive && !winnerDeclared)
+                gameStatusSpan.innerHTML = `🍬 ${currentPlayer}'s turn · ${currentRemaining} candies left · k = ${k}`;
+        }, 1500);
+    }
+    
+    function setKAndReset(newK) {
+        if (k === newK) return;
+        k = newK;
+        resetGame();
+        updateUI();
+    }
+    
+    function bindEvents() {
+        take1Btn.addEventListener("click", () => makeMove(1));
+        take2Btn.addEventListener("click", () => makeMove(2));
+        take3Btn.addEventListener("click", () => makeMove(3));
+        resetBtn.addEventListener("click", () => resetGame());
+        
+        radio2.addEventListener("change", (e) => {
+            if (e.target.checked) setKAndReset(2);
+        });
+        radio3.addEventListener("change", (e) => {
+            if (e.target.checked) setKAndReset(3);
+        });
+    }
+    
+    function init() {
+        totalCandies = getRandomN();
+        currentRemaining = totalCandies;
+        currentPlayer = "A";
+        gameActive = true;
+        winnerDeclared = false;
+        gameWinner = null;
+        k = 2;
+        radio2.checked = true;
+        radio3.checked = false;
+        activeCandies = Array.from({ length: totalCandies }, (_, i) => i + 1);
+        clearHistory();
+        bindEvents();
+        updateUI();
+        gameStatusSpan.innerHTML = `🍬 Ready! n = ${totalCandies}, k = ${k}. A goes first. (Smallest candies taken first)`;
+    }
+    
+    init();
+</script>
+</body>
+</html>
